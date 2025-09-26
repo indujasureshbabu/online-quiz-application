@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Online Quiz App</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+
+        body {
+
+            font-family: 'Inter', sans-serif;
+
+            background-color: #f3f4f6;
+
+            display: flex;
+
+            justify-content: center;
+
+            align-items: center;
+
+            min-height: 100vh;
+
+        }
+
+
+
+        /* --- Animations --- */
+
+        @keyframes fadeIn {
+
+            from { opacity: 0; transform: translate(20px); }
+
+            to { opacity: 1; transform: translate(0); }
+
+        }
+
+
+
+        .animated-section {
+
+            animation: fadeIn 0.6s ease-out;
+
+        }
+
+
+
+        /* Animate the question and options on new question load */
+
+        @keyframes bounceIn {
+
+            0% { transform: scale(0.8); opacity: 0; }
+
+            60% { transform: scale(1.1); opacity: 1; }
+
+            100% { transform: scale(1); }
+
+        }
+
+
+
+        .bounce-in {
+
+            animation: bounceIn 0.5s ease-out;
+
+        }
+
+
+
+        /* Animate the option buttons */
+
+        .animated-button {
+
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+
+        }
+
+        .animated-button:hover {
+
+            transform: translate(-2px) scale(1.02);
+
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+
+        }
+
+        
+
+        /* Animate the final score text */
+
+        @keyframes popIn {
+
+            0% { transform: scale(0.5); opacity: 0; }
+
+            100% { transform: scale(1); opacity: 1; }
+
+        }
+
+        .pop-in {
+
+            animation: popIn 0.8s cubic-Bezier(0.175, 0.885, 0.32, 1.275);
+
+        }
+
+
+
+        /* --- General styles (can be combined with Tailwind) --- */
+
+        #quiz-container {
+
+            transform: scale(0.95);
+
+            animation: fadeIn 0.6s ease-out forwards;
+
+        }
+
+    </style>
+
+</head>
+
+<body class="bg-gray-100 p-4">
+
+    <div id="quiz-container" class="bg-white p-8 rounded-xl shadow-lg w-full max-w-2xl transform transition-all duration-500 ease-in-out">
+
+        <!-- Start Screen -->
+
+        <div id="start-screen" class="text-center animated-section">
+
+            <p class="text-xl text-gray-700 mb-2">Welcome! 👋</p>
+
+            <h1 class="text-4xl font-bold mb-4 text-gray-800">Quiz Challenge 🧠</h1>
+
+            <p class="text-gray-600 mb-8">Please select a quiz category to begin:</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                <button onclick="startQuiz('school')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105 animated-button">
+
+                    School Students
+
+                </button>
+
+                <button onclick="startQuiz('college')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105 animated-button">
+
+                    College Students
+
+                </button>
+
+                <button onclick="startQuiz('general')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105 animated-button">
+
+                    General Knowledge
+
+                </button>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- Quiz Screen -->
+
+        <div id="quiz-screen" class="hidden animated-section">
+
+            <div class="flex justify-between items-center mb-6">
+
+                <span id="timer" class="bg-red-500 text-white text-lg font-semibold py-1 px-3 rounded-full">⏳ 30</span>
+
+                <span id="question-number" class="text-gray-600 font-semibold">Question 1/5 ❓</span>
+
+            </div>
+
+            <h2 id="question-text" class="text-2xl font-semibold mb-6 text-gray-800 bounce-in"></h2>
+
+            <div id="options-container" class="grid gap-4">
+
+                <!-- Buttons will be generated here -->
+
+            </div>
+
+            <div id="feedback" class="mt-6 text-center text-lg font-bold"></div>
+
+        </div>
+
+
+
+        <!-- Results Screen -->
+
+        <div id="results-screen" class="hidden text-center animated-section">
+
+            <h1 class="text-4xl font-bold mb-2 text-gray-800">Quiz Complete! 🏆</h1>
+
+            <p class="text-gray-600 mb-2">You scored:</p>
+
+            <p id="final-score" class="text-5xl font-extrabold text-blue-600 mb-4 pop-in"></p>
+
+            <p id="final-message" class="text-lg text-gray-700 mb-8"></p>
+
+            <p id="quiz-category" class="text-lg text-gray-500 font-medium"></p>
+
+            <p class="text-xl text-gray-800 font-bold mt-8">Thank you for taking the quiz! ✨</p>
+
+            <button onclick="restartQuiz()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105 animated-button">
+
+                Restart Quiz 🔄
+
+            </button>
+
+        </div>
+
+    </div>
+
+
+
+    <script>
+
+        const quizData = {
+
+            "school": [
+
+                { question: "What is the capital of France?", options: ["Berlin", "Madrid", "Paris", "Rome"], answer: "Paris" },
+
+                { question: "Which planet is known as the Red Planet?", options: ["Earth", "Mars", "Jupiter", "Venus"], answer: "Mars" },
+
+                { question: "What is the largest ocean on Earth?", options: ["Atlantic", "Indian", "Arctic", "Pacific"], answer: "Pacific" },
+
+                { question: "Who wrote 'To Kill a Mockingbird'?", options: ["Harper Lee", "Mark Twain", "Ernest Hemingway", "F. Scott Fitzgerald"], answer: "Harper Lee" },
+
+                { question: "What is the chemical symbol for gold?", options: ["Au", "Ag", "Fe", "Pb"], answer: "Au" }
+
+            ],
+
+            "college": [
+
+                { question: "In a 'for' loop in C++, what does 'I++' do?", options: ["Adds 1 to I", "Subtracts 1 from I", "Assigns I the value of 1", "Multiplies I by 2"], answer: "Adds 1 to I" },
+
+                { question: "Which programming language is often used for data science and machine learning?", options: ["Java", "C#", "Python", "PHP"], answer: "Python" },
+
+                { question: "What is the Big O notation for a binary search algorithm?", options: ["O(n)", "O(log n)", "O(n^2)", "O(n log n)"], answer: "O(log n)" },
+
+                { question: "Which of the following is a type of SQL join?", options: ["Inner", "Outer", "Left", "All of the above"], answer: "All of the above" },
+
+                { question: "What does HTTP stand for?", options: ["Hypertext Transfer Protocol", "Hypertool Test Program", "High-Tech Tasking Protocol", "Home Transfer Program"], answer: "Hypertext Transfer Protocol" }
+
+            ],
+
+            "general": [
+
+                { question: "Who painted the Mona Lisa?", options: ["Vincent van Gogh", "Pablo Picasso", "Leonardo da Vinci", "Claude Monet"], answer: "Leonardo da Vinci" },
+
+                { question: "What is the tallest mountain in the world?", options: ["Mount Everest", "K2", "Kangchenjunga", "Lhotse"], answer: "Mount Everest" },
+
+                { question: "What is the currency of Japan?", options: ["Yuan", "Euro", "Dollar", "Yen"], answer: "Yen" },
+
+                { question: "How many continents are there?", options: ["5", "6", "7", "8"], answer: "7" },
+
+                { question: "Which country is home to the kangaroo?", options: ["South Africa", "Brazil", "Australia", "India"], answer: "Australia" }
+
+            ]
+
+        };
+
+
+
+        // Global variables for quiz state
+
+        let currentQuestions = [];
+
+        let currentQuestionIndex = 0;
+
+        let score = 0;
+
+        let timerSeconds = 30;
+
+        let timerInterval;
+
+        let selectedCategory = '';
+
+
+
+        // Get DOM elements
+
+        const startScreen = document.getElementById('start-screen');
+
+        const quizScreen = document.getElementById('quiz-screen');
+
+        const resultsScreen = document.getElementById('results-screen');
+
+        const questionText = document.getElementById('question-text');
+
+        const optionsContainer = document.getElementById('options-container');
+
+        const feedbackElement = document.getElementById('feedback');
+
+        const timerElement = document.getElementById('timer');
+
+        const questionNumberElement = document.getElementById('question-number');
+
+        const finalScoreElement = document.getElementById('final-score');
+
+        const finalMessageElement = document.getElementById('final-message');
+
+        const quizCategoryElement = document.getElementById('quiz-category');
+
+
+
+        // Function to start the quiz based on category
+
+        function startQuiz(category) {
+
+            selectedCategory = category;
+
+            currentQuestions = quizData[category];
+
+            startScreen.classList.add('hidden');
+
+            quizScreen.classList.remove('hidden');
+
+            quizScreen.classList.add('animated-section');
+
+            currentQuestionIndex = 0;
+
+            score = 0;
+
+            timerSeconds = 30;
+
+            startTimer();
+
+            showQuestion();
+
+        }
+
+
+
+        function startTimer() {
+
+            timerElement.textContent = `⏳ ${timerSeconds}`;
+
+            timerInterval = setInterval(() => {
+
+                timerSeconds--;
+
+                timerElement.textContent = `⏳ ${timerSeconds}`;
+
+                if (timerSeconds <= 0) {
+
+                    clearInterval(timerInterval);
+
+                    showResults();
+
+                }
+
+            }, 1000);
+
+        }
+
+
+
+        function showQuestion() {
+
+            if (currentQuestionIndex >= currentQuestions.length) {
+
+                clearInterval(timerInterval);
+
+                showResults();
+
+                return;
+
+            }
+
+            
+
+            const currentQuestion = currentQuestions[currentQuestionIndex];
+
+            questionText.textContent = currentQuestion.question;
+
+            questionNumberElement.textContent = `Question ${currentQuestionIndex + 1}/${currentQuestions.length} ❓`;
+
+            optionsContainer.innerHTML = '';
+
+            feedbackElement.textContent = '';
+
+            
+
+            // Add bounce-in animation to the question text on each new question
+
+            questionText.classList.remove('bounce-in');
+
+            void questionText.offsetWidth; // Trigger reflow to restart animation
+
+            questionText.classList.add('bounce-in');
+
+
+
+            currentQuestion.options.forEach(option => {
+
+                const button = document.createElement('button');
+
+                button.textContent = option;
+
+                button.className = "bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3 px-4 rounded-lg shadow animated-button";
+
+                button.onclick = () => checkAnswer(option);
+
+                optionsContainer.appendChild(button);
+
+            });
+
+        }
+
+
+
+        function checkAnswer(selectedOption) {
+
+            const currentQuestion = currentQuestions[currentQuestionIndex];
+
+            let isCorrect = selectedOption === currentQuestion.answer;
+
+            
+
+            if (isCorrect) {
+
+                score++;
+
+                feedbackElement.innerHTML = "Correct! ✅";
+
+                feedbackElement.className = "mt-6 text-center text-lg font-bold text-green-600";
+
+            } else {
+
+                feedbackElement.innerHTML = `Incorrect! ❌ The answer was "${currentQuestion.answer}".`;
+
+                feedbackElement.className = "mt-6 text-center text-lg font-bold text-red-600";
+
+            }
+
+
+
+            const buttons = optionsContainer.getElementsByTagName('button');
+
+            for (let button of buttons) {
+
+                button.disabled = true;
+
+                if (button.textContent === currentQuestion.answer) {
+
+                    button.classList.add('bg-green-500', 'text-white');
+
+                } else if (button.textContent === selectedOption) {
+
+                    button.classList.add('bg-red-500', 'text-white');
+
+                }
+
+            }
+
+            
+
+            setTimeout(() => {
+
+                currentQuestionIndex++;
+
+                showQuestion();
+
+            }, 1500);
+
+        }
+
+
+
+        function showResults() {
+
+            quizScreen.classList.add('hidden');
+
+            resultsScreen.classList.remove('hidden');
+
+            resultsScreen.classList.add('animated-section');
+
+            
+
+            // Add pop-in animation to the final score
+
+            finalScoreElement.classList.remove('pop-in');
+
+            void finalScoreElement.offsetWidth;
+
+            finalScoreElement.classList.add('pop-in');
+
+
+
+            finalScoreElement.textContent = `${score}/${currentQuestions.length}`;
+
+            
+
+            let message = "You can do better! Keep practicing.";
+
+            if (score === currentQuestions.length) {
+
+                message = "Excellent job! You are a quiz master!";
+
+            } else if (score >= currentQuestions.length / 2) {
+
+                message = "Great effort! You're on your way to mastery.";
+
+            }
+
+            finalMessageElement.textContent = message;
+
+            
+
+            const categoryName = selectedCategory.charAt(0).toUpperCase() + selectedCategory.slice(1);
+
+            quizCategoryElement.textContent = `Category: ${categoryName}`;
+
+        }
+
+
+
+        function restartQuiz() {
+
+            resultsScreen.classList.add('hidden');
+
+            startScreen.classList.remove('hidden');
+
+            startScreen.classList.add('animated-section');
+
+            currentQuestionIndex = 0;
+
+            score = 0;
+
+            clearInterval(timerInterval);
+
+        }
+
+    </script>
+
+</body>
+
+</html>
